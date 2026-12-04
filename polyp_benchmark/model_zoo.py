@@ -6,9 +6,9 @@ Model registry. The original repo files under models/ are used unchanged.
   camo_se    : + standard SE channel attention (control)
   camo_mcca  : + Mucosa-Contrast Channel Attention
   camo_hgf   : + highlight-gated fusion
-  camo_full  : highlight-gated fusion + MCCA (proposed)
-
-All models take 224 x 224 input (Swin-T window7_224).
+  camo_full  : highlight-gated fusion + MCCA
+  camo_base448 / camo_sa448 / camo_csc448 : phase 2, 448 x 448 input
+      (no extra module / spatial-attention control / Center-Surround Contrast)
 """
 
 import sys
@@ -24,7 +24,7 @@ for p in (str(REPO_ROOT), str(HERE)):
 
 from camo_model import VARIANTS, CamoPolypNet, deep_supervision_loss  # noqa: E402
 
-MODEL_INPUT_SIZE = {"hybrid": 224, **{k: 224 for k in VARIANTS}}
+MODEL_INPUT_SIZE = {"hybrid": 224, **{k: v.get("img_size", 224) for k, v in VARIANTS.items()}}
 
 
 def build_model(name, pretrained=True):

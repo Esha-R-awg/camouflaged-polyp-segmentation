@@ -13,6 +13,12 @@ lightweight CNN + Transformer models aimed at those failures.
 - **Backbone:** MobileNetV3-Large (local detail) and Swin-T (global context) used in parallel.
 - **Decoder:** slim top-down decoder (64 channels) with a prediction at every stage
   (deep supervision) and the PraNet structure loss.
+- **Phase 2 (in progress):** 448 x 448 input and a **Center-Surround Contrast (CSC)** module on
+  the decoder's skip features. CSC compares each location with its local surroundings at two
+  scales (the local-contrast idea used in infrared small-target detection), so small polyps
+  that differ subtly from nearby mucosa are highlighted without relying on the coarse
+  prediction. A spatial-attention control with the same layers but no contrast operator
+  isolates the effect of the contrast itself.
 - **Failure-mode evaluation:** every test image is tagged by rules fixed before training
   (`polyp_benchmark/attributes.py`):
   - *low contrast*: lowest third of polyp-vs-surrounding-mucosa colour difference (CIELAB)
@@ -34,7 +40,7 @@ The datasets are not redistributed here; see their original licences.
 | Model | Kvasir | ClinicDB | ColonDB | ETIS | CVC-300 | Unseen avg | Params (M) | GMACs |
 |---|---|---|---|---|---|---|---|---|
 | Original hybrid (concat fusion + U-Net) | 0.902 | 0.877 | 0.717 | 0.719 | 0.872 | 0.732 | 55.5 | 12.3 |
-| YOLO26s-seg | 0.889 | 0.909 | 0.711 | 0.596 | **0.879** | 0.692 | 11.4 | n/a |
+| YOLO26s-seg (352 x 352 input) | 0.889 | 0.909 | 0.711 | 0.596 | **0.879** | 0.692 | 11.4 | 5.7 |
 | **camo_base** (slim decoder) | **0.910** | **0.914** | 0.760 | **0.735** | 0.878 | **0.763** | 31.2 | 5.3 |
 | camo_se (+ SE attention) | 0.905 | 0.891 | **0.763** | 0.721 | 0.875 | 0.760 | 31.2 | 5.3 |
 | camo_mcca (+ contrast attention) | 0.904 | 0.896 | 0.756 | 0.730 | 0.877 | 0.759 | 31.2 | 5.3 |
@@ -52,7 +58,10 @@ failure-mode subsets and paired Wilcoxon tests are in [`results/phase1/paper_tab
   out to be the *easier* ones, since highlights often lie on the protruding polyp itself.
 - Contrast attention (MCCA) performs on par with standard SE attention and with no attention.
 - The main remaining failure is **small polyps** (mDice 0.64 vs 0.85 for the rest), mostly in
-  the unseen ETIS and ColonDB sets. This is the focus of the next phase.
+  the unseen ETIS and ColonDB sets (198 of 225 small polyps). This is the focus of phase 2.
+- The slim decoder's reduction in complete misses relative to the original hybrid is
+  significant (exact McNemar test on misses, p = 1.4e-7), while the per-image Dice of images
+  both models detect is essentially unchanged.
 
 ## Repository layout
 
@@ -66,9 +75,10 @@ results/phase1/      per-run metrics, training histories, splits and paper table
 
 ## Reproducing
 
-The simplest route is Kaggle: import `notebooks/polyp_experiments_kaggle.ipynb`, set
-Accelerator to GPU T4 and Internet on, then **Save & Run All**. The notebook downloads the
-data, trains every model, and writes `results.zip`.
+The simplest route is Kaggle: import `notebooks/polyp_experiments_kaggle.ipynb` (phase 1) or
+`notebooks/phase2_small_polyps_kaggle.ipynb` (phase 2), set Accelerator to GPU T4 x2 and
+Internet on, then **Save & Run All**. The notebook downloads the data, trains every model,
+and writes `results.zip`.
 
 Locally (CUDA GPU recommended):
 

@@ -28,9 +28,12 @@ The original files in `models/` and `losses/` are used unchanged.
 | `camo_se` | plain | SE (global pooling) | control: is any attention enough? |
 | `camo_mcca` | plain | MCCA | effect of Module 1 |
 | `camo_hgf` | highlight-gated | none | effect of Module 2 |
-| `camo_full` | highlight-gated | MCCA | proposed |
+| `camo_full` | highlight-gated | MCCA | phase 1 proposal |
+| `camo_base448` | plain, 448 input | none | phase 2 baseline |
+| `camo_sa448` | plain, 448 input | spatial attention on skips | control for CSC |
+| `camo_csc448` | plain, 448 input | Center-Surround Contrast on skips | phase 2 proposal |
 
-Measured size at 224 x 224: `hybrid` 55.5 M params / 12.3 GMACs; `camo_*` 31.2 M / 5.3 GMACs.
+Measured size: `hybrid` 55.5 M params / 12.3 GMACs (224); `camo_*` 31.2 M / 5.3 GMACs (224) and 31.2 M / 21.6–21.8 GMACs (448).
 
 ## Changes from the old `train.py`
 

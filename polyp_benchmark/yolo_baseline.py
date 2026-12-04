@@ -128,11 +128,14 @@ def main():
     t0 = time.time()
     for _ in range(100):
         best.predict(dummy, imgsz=args.imgsz, verbose=False)
-    from ultralytics.utils.torch_utils import get_flops
-    eff = {"params_M": sum(p.numel() for p in best.model.parameters()) / 1e6,
-           "GMACs": get_flops(best.model, args.imgsz) / 2,   # ultralytics reports GFLOPs = 2 x MACs
-           "FPS_batch1": 100 / (time.time() - t0), "low_contrast_dE_threshold": thr}
+    import copy
     import torch
+    from thop import profile
+    cpu_model = copy.deepcopy(best.model).float().cpu().eval()
+    macs = profile(cpu_model, inputs=(torch.zeros(1, 3, args.imgsz, args.imgsz),), verbose=False)[0]
+    eff = {"params_M": sum(p.numel() for p in best.model.parameters()) / 1e6,
+           "GMACs": macs / 1e9,
+           "FPS_batch1": 100 / (time.time() - t0), "low_contrast_dE_threshold": thr}
     eff["device"] = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
     (out / "efficiency.json").write_text(json.dumps(eff, indent=1))
     (out / "config.json").write_text(json.dumps(vars(args) | {"model": f"yolo26{args.size}-seg"}, indent=1))

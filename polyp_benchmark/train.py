@@ -9,7 +9,8 @@ Example (Kaggle):
     python polyp_benchmark/train.py --data-root /kaggle/input/<pranet-data> \
         --model camo_full --epochs 50 --seed 42 --out runs/camo_full_s42
 
-Models: hybrid (old baseline), camo_base, camo_se, camo_mcca, camo_hgf, camo_full.
+Models: hybrid (old baseline), camo_base, camo_se, camo_mcca, camo_hgf, camo_full,
+camo_base448, camo_sa448, camo_csc448.
 """
 
 import argparse
@@ -90,8 +91,11 @@ def main():
     val_dl = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False,
                         num_workers=args.workers, pin_memory=True)
 
-    model = build_model(args.model, pretrained=not args.no_pretrained).to(device)
-    n_params = sum(p.numel() for p in model.parameters())
+    net = build_model(args.model, pretrained=not args.no_pretrained).to(device)
+    n_params = sum(p.numel() for p in net.parameters())
+    # use both GPUs on Kaggle "T4 x2" (the batch is split between them)
+    model = torch.nn.DataParallel(net) if torch.cuda.device_count() > 1 else net
+    print(f"GPUs used: {max(1, torch.cuda.device_count())}")
     print(f"parameters: {n_params / 1e6:.2f} M")
 
     criterion = build_loss(args.model)
@@ -142,12 +146,12 @@ def main():
         flag = ""
         if val_mdice > best_dice:
             best_dice, best_epoch = val_mdice, epoch
-            torch.save(model.state_dict(), out / "best.pth")
+            torch.save(net.state_dict(), out / "best.pth")
             flag = "  <- best"
         print(f"epoch {epoch:3d}/{args.epochs}  train_loss {tr_loss / n:.4f}  "
               f"val_loss {va_loss / m:.4f}  val_mDice {val_mdice:.4f}  {secs:.0f}s{flag}")
 
-    torch.save(model.state_dict(), out / "last.pth")
+    torch.save(net.state_dict(), out / "last.pth")
     (out / "best.json").write_text(json.dumps({"best_epoch": best_epoch, "val_mdice": best_dice}))
     print(f"done. best val mDice {best_dice:.4f} at epoch {best_epoch}. Saved to {out}")
 

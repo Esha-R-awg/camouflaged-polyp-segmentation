@@ -12,12 +12,23 @@ Proposed parts:
     inside vs. in the ring.
   * Deep supervision: a prediction at every decoder stage (1/32, 1/16, 1/8, 1/4).
 
+  * Center-Surround Contrast (CSC, phase 2): prior-free local contrast on the fused
+    skip features. Each location is compared with its local surroundings at two
+    scales (the local-contrast idea used for infrared small-target detection), giving
+    a spatial map that lights up small blobs which differ from nearby mucosa even
+    when the coarse prediction has missed them.
+
 Variants (all share everything else, so ablations are fair):
+  phase 1 (224 x 224 input)
   camo_base : plain fusion, no attention
   camo_se   : plain fusion, standard SE channel attention (control for MCCA)
   camo_mcca : plain fusion, MCCA
   camo_hgf  : HGF, no attention
-  camo_full : HGF + MCCA  (proposed)
+  camo_full : HGF + MCCA
+  phase 2 (448 x 448 input, targets small / missed polyps)
+  camo_base448 : plain fusion, no attention
+  camo_sa448   : + plain spatial attention (control: same shape, no contrast)
+  camo_csc448  : + Center-Surround Contrast (proposed)
 """
 
 import sys
@@ -39,6 +50,9 @@ VARIANTS = {
     "camo_mcca": dict(fusion="plain", attn="mcca"),
     "camo_hgf":  dict(fusion="hgf",   attn="none"),
     "camo_full": dict(fusion="hgf",   attn="mcca"),
+    "camo_base448": dict(fusion="plain", attn="none", img_size=448),
+    "camo_sa448":   dict(fusion="plain", attn="none", skip="sa",  img_size=448),
+    "camo_csc448":  dict(fusion="plain", attn="none", skip="csc", img_size=448),
 }
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
@@ -119,11 +133,55 @@ class MCCA(nn.Module):
         return x + x * w
 
 
+class CenterSurroundContrast(nn.Module):
+    """Prior-free local contrast on a skip feature map.
+
+    d_k = center(3x3 mean) - surround(k x k mean), for k in `surrounds`.
+    The contrasts give (a) a spatial attention map and (b) extra features added back.
+    """
+
+    def __init__(self, c, surrounds=(7, 15)):
+        super().__init__()
+        self.surrounds = surrounds
+        n = c * len(surrounds)
+        self.feat = nn.Sequential(nn.Conv2d(n, c, 1, bias=False), nn.BatchNorm2d(c))
+        self.att = nn.Sequential(nn.Conv2d(n, c // 4, 1), nn.ReLU(inplace=True),
+                                 nn.Conv2d(c // 4, 1, 3, padding=1))
+
+    def contrasts(self, x):
+        center = F.avg_pool2d(x, 3, stride=1, padding=1, count_include_pad=False)
+        return torch.cat([center - F.avg_pool2d(x, k, stride=1, padding=k // 2,
+                                                count_include_pad=False)
+                          for k in self.surrounds], 1)
+
+    def forward(self, x):
+        d = self.contrasts(x)
+        a = torch.sigmoid(self.att(d))
+        self.last_map = a.detach()          # kept for visualisation
+        return F.relu(x * (1 + a) + self.feat(d))
+
+
+class SpatialAttentionControl(CenterSurroundContrast):
+    """Same layers as CSC but fed the raw features instead of contrasts (control)."""
+
+    def contrasts(self, x):
+        return torch.cat([x] * len(self.surrounds), 1)
+
+
 class CamoPolypNet(nn.Module):
-    def __init__(self, fusion="hgf", attn="mcca", c=64, pretrained=True):
+    def __init__(self, fusion="hgf", attn="mcca", skip="none", img_size=224, c=64, pretrained=True):
         super().__init__()
         self.mobile = MobileNetV3Encoder(pretrained=pretrained).features
-        self.swin = SwinEncoder(pretrained=pretrained)
+        if img_size == 224:
+            self.swin = SwinEncoder(pretrained=pretrained)       # the repo's encoder, unchanged
+        else:
+            self.swin = SwinEncoder.__new__(SwinEncoder)          # same class, other input size
+            nn.Module.__init__(self.swin)
+            import timm
+            self.swin.backbone = timm.create_model("swin_tiny_patch4_window7_224", pretrained=pretrained,
+                                                   features_only=True, out_indices=(0, 1, 2, 3),
+                                                   img_size=img_size)
+            self.swin.channels = list(SWIN_CH)
         gated = fusion == "hgf"
         cnn_ch = list(MOBILE_TAPS.values())
         self.fusions = nn.ModuleList(Fusion(cnn_ch[i], SWIN_CH[i], c, gated) for i in range(4))
@@ -138,6 +196,13 @@ class CamoPolypNet(nn.Module):
             self.attn = None
         self.heads = nn.ModuleList(nn.Conv2d(c, 1, 1) for _ in range(4))
         self.gated = gated
+        # optional skip enhancement on the 1/16, 1/8, 1/4 fused features
+        if skip == "csc":
+            self.skip = nn.ModuleList(CenterSurroundContrast(c) for _ in range(3))
+        elif skip == "sa":
+            self.skip = nn.ModuleList(SpatialAttentionControl(c) for _ in range(3))
+        else:
+            self.skip = None
 
     def encode_mobile(self, x):
         feats = []
@@ -157,6 +222,8 @@ class CamoPolypNet(nn.Module):
         d = f[3]
         preds = [self.heads[0](d)]
         for j, skip in enumerate([f[2], f[1], f[0]]):
+            if self.skip is not None:
+                skip = self.skip[j](skip)
             d = F.interpolate(d, size=skip.shape[-2:], mode="bilinear", align_corners=False)
             d = self.dec[j](torch.cat([d, skip], 1))
             prior = F.interpolate(preds[-1], size=d.shape[-2:], mode="bilinear", align_corners=False)
