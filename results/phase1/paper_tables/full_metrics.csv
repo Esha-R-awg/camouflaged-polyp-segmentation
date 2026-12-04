@@ -1,0 +1,57 @@
+model,group,mDice,mIoU,Sa,Em,wFb,MAE
+hybrid,Kvasir,0.902,0.849,0.916,0.944,0.882,0.029
+hybrid,CVC-ClinicDB,0.877,0.825,0.914,0.947,0.859,0.018
+hybrid,CVC-ColonDB,0.717,0.647,0.828,0.848,0.698,0.039
+hybrid,ETIS-LaribPolypDB,0.719,0.641,0.841,0.859,0.662,0.016
+hybrid,CVC-300,0.872,0.799,0.925,0.942,0.831,0.009
+hybrid,Seen (Kvasir+ClinicDB),0.893,0.840,0.915,0.945,0.873,0.025
+hybrid,Unseen (ColonDB+ETIS+CVC-300),0.732,0.660,0.841,0.860,0.699,0.029
+hybrid,All test images,0.765,0.696,0.856,0.877,0.735,0.028
+yolo26s-seg,Kvasir,0.889,0.844,0.911,0.944,0.880,0.028
+yolo26s-seg,CVC-ClinicDB,0.909,0.859,0.938,0.970,0.905,0.010
+yolo26s-seg,CVC-ColonDB,0.711,0.651,0.842,0.887,0.746,0.038
+yolo26s-seg,ETIS-LaribPolypDB,0.596,0.542,0.820,0.845,0.660,0.023
+yolo26s-seg,CVC-300,0.879,0.811,0.917,0.944,0.834,0.012
+yolo26s-seg,Seen (Kvasir+ClinicDB),0.897,0.850,0.921,0.954,0.889,0.021
+yolo26s-seg,Unseen (ColonDB+ETIS+CVC-300),0.692,0.632,0.842,0.879,0.728,0.031
+yolo26s-seg,All test images,0.733,0.676,0.858,0.895,0.761,0.029
+camo_base,Kvasir,0.910,0.859,0.925,0.951,0.890,0.027
+camo_base,CVC-ClinicDB,0.914,0.858,0.937,0.961,0.887,0.013
+camo_base,CVC-ColonDB,0.760,0.676,0.842,0.871,0.722,0.037
+camo_base,ETIS-LaribPolypDB,0.735,0.649,0.837,0.869,0.670,0.018
+camo_base,CVC-300,0.878,0.805,0.928,0.950,0.839,0.008
+camo_base,Seen (Kvasir+ClinicDB),0.912,0.858,0.929,0.955,0.888,0.022
+camo_base,Unseen (ColonDB+ETIS+CVC-300),0.763,0.680,0.848,0.878,0.717,0.029
+camo_base,All test images,0.793,0.716,0.865,0.894,0.752,0.027
+camo_se,Kvasir,0.905,0.852,0.919,0.948,0.887,0.027
+camo_se,CVC-ClinicDB,0.891,0.836,0.927,0.946,0.873,0.018
+camo_se,CVC-ColonDB,0.763,0.680,0.845,0.882,0.732,0.037
+camo_se,ETIS-LaribPolypDB,0.721,0.633,0.835,0.873,0.655,0.016
+camo_se,CVC-300,0.875,0.802,0.926,0.947,0.835,0.009
+camo_se,Seen (Kvasir+ClinicDB),0.900,0.846,0.922,0.947,0.882,0.024
+camo_se,Unseen (ColonDB+ETIS+CVC-300),0.760,0.677,0.850,0.885,0.718,0.028
+camo_se,All test images,0.789,0.711,0.864,0.898,0.751,0.027
+camo_mcca,Kvasir,0.904,0.853,0.916,0.947,0.883,0.029
+camo_mcca,CVC-ClinicDB,0.896,0.838,0.928,0.949,0.872,0.017
+camo_mcca,CVC-ColonDB,0.756,0.678,0.844,0.881,0.726,0.036
+camo_mcca,ETIS-LaribPolypDB,0.730,0.642,0.845,0.875,0.663,0.016
+camo_mcca,CVC-300,0.877,0.804,0.928,0.949,0.839,0.008
+camo_mcca,Seen (Kvasir+ClinicDB),0.901,0.847,0.921,0.948,0.879,0.025
+camo_mcca,Unseen (ColonDB+ETIS+CVC-300),0.759,0.679,0.852,0.885,0.717,0.027
+camo_mcca,All test images,0.788,0.713,0.866,0.898,0.750,0.027
+camo_hgf,Kvasir,0.902,0.848,0.916,0.945,0.874,0.031
+camo_hgf,CVC-ClinicDB,0.894,0.835,0.925,0.946,0.864,0.018
+camo_hgf,CVC-ColonDB,0.760,0.677,0.846,0.869,0.713,0.039
+camo_hgf,ETIS-LaribPolypDB,0.706,0.611,0.824,0.833,0.618,0.026
+camo_hgf,CVC-300,0.852,0.776,0.914,0.928,0.803,0.013
+camo_hgf,Seen (Kvasir+ClinicDB),0.899,0.843,0.920,0.945,0.870,0.026
+camo_hgf,Unseen (ColonDB+ETIS+CVC-300),0.752,0.666,0.845,0.863,0.692,0.033
+camo_hgf,All test images,0.782,0.702,0.861,0.880,0.728,0.031
+camo_full,Kvasir,0.906,0.857,0.923,0.951,0.890,0.025
+camo_full,CVC-ClinicDB,0.899,0.846,0.928,0.952,0.883,0.017
+camo_full,CVC-ColonDB,0.757,0.674,0.842,0.875,0.727,0.038
+camo_full,ETIS-LaribPolypDB,0.726,0.642,0.840,0.879,0.670,0.015
+camo_full,CVC-300,0.871,0.796,0.922,0.947,0.832,0.009
+camo_full,Seen (Kvasir+ClinicDB),0.903,0.853,0.925,0.951,0.888,0.022
+camo_full,Unseen (ColonDB+ETIS+CVC-300),0.758,0.676,0.849,0.883,0.719,0.029
+camo_full,All test images,0.787,0.712,0.864,0.897,0.753,0.027

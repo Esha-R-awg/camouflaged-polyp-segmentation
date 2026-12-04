@@ -1,0 +1,22 @@
+# weights and large outputs
+*.pth
+*.pt
+*.ckpt
+runs/
+preds/
+yolo_data/
+results.zip
+
+# datasets (download separately, see README)
+data/
+dataset/
+TrainDataset/
+TestDataset/
+
+# Python / notebooks
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env

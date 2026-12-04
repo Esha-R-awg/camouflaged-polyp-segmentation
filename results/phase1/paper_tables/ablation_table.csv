@@ -1,0 +1,7 @@
+model,Seen mDice,Unseen mDice,low_contrast mDice,highlight mDice,small mDice,low_contrast n,highlight n,small n
+hybrid,0.893,0.732,0.685,0.860,0.587,266,330,225
+camo_base,0.912,0.763,0.721,0.868,0.643,266,330,225
+camo_se,0.900,0.760,0.714,0.860,0.643,266,330,225
+camo_mcca,0.901,0.759,0.707,0.868,0.624,266,330,225
+camo_hgf,0.899,0.752,0.705,0.861,0.605,266,330,225
+camo_full,0.903,0.758,0.712,0.867,0.627,266,330,225

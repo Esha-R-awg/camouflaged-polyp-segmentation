@@ -1,0 +1,11 @@
+pysodmetrics
+thop
+pandas
+opencv-python
+scipy
+tabulate
+ultralytics
+albumentations
+timm>=1.0.7
+torch>=2.3.0
+torchvision>=0.18.0
