@@ -111,6 +111,33 @@ def train_transform(size):
     ])
 
 
+def _make(cls, new_kwargs, old_kwargs):
+    """Build an albumentations transform with the v2 argument names, falling back to v1 names."""
+    try:
+        return cls(**new_kwargs)
+    except TypeError:
+        return cls(**old_kwargs)
+
+
+def strong_train_transform(size):
+    """Geometric augmentation as in train_transform, plus photometric and acquisition changes
+    that imitate other hospitals' endoscopes: colour, brightness, gamma, blur, noise, JPEG."""
+    return A.Compose([
+        A.Resize(size, size),
+        A.HorizontalFlip(p=0.5),
+        A.VerticalFlip(p=0.5),
+        A.RandomRotate90(p=0.5),
+        A.ColorJitter(brightness=0.4, contrast=0.4, saturation=0.3, hue=0.05, p=0.8),
+        A.RandomGamma(gamma_limit=(70, 150), p=0.5),
+        A.OneOf([A.GaussianBlur(blur_limit=(3, 7)), A.MotionBlur(blur_limit=7)], p=0.3),
+        _make(A.GaussNoise, dict(std_range=(0.01, 0.05), p=0.2), dict(var_limit=(5.0, 30.0), p=0.2)),
+        _make(A.ImageCompression, dict(quality_range=(40, 100), p=0.3),
+              dict(quality_lower=40, quality_upper=100, p=0.3)),
+        A.Normalize(),
+        ToTensorV2(),
+    ])
+
+
 def eval_transform(size):
     return A.Compose([A.Resize(size, size), A.Normalize(), ToTensorV2()])
 
@@ -131,10 +158,11 @@ class PolypDataset(Dataset):
         return out["image"], out["mask"].unsqueeze(0).float(), img_p.name
 
 
-def build_train_val(data_root, split, size):
+def build_train_val(data_root, split, size, aug="default"):
     pairs = list_pairs(Path(data_root) / "TrainDataset")
     by_name = {p[0].name: p for p in pairs}
     train_pairs = [by_name[n] for n in split["train"]]
     val_pairs = [by_name[n] for n in split["val"]]
-    return (PolypDataset(train_pairs, train_transform(size)),
+    tf = strong_train_transform(size) if aug == "strong" else train_transform(size)
+    return (PolypDataset(train_pairs, tf),
             PolypDataset(val_pairs, eval_transform(size)))

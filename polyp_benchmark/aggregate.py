@@ -23,7 +23,8 @@ from scipy.stats import binomtest, wilcoxon
 
 ORDER = ["hybrid", "yolo26n-seg", "yolo26s-seg", "yolo26m-seg",
          "camo_base", "camo_se", "camo_mcca", "camo_hgf", "camo_full",
-         "camo_base448", "camo_sa448", "camo_csc448"]
+         "camo_base448", "camo_sa448", "camo_csc448",
+         "hybrid_struct", "camo_base_nods", "camo_base_dicebce", "camo_base_aug"]
 SETS = ["Kvasir", "CVC-ClinicDB", "CVC-ColonDB", "ETIS-LaribPolypDB", "CVC-300"]
 GROUPS = SETS + ["Seen (Kvasir+ClinicDB)", "Unseen (ColonDB+ETIS+CVC-300)", "All test images"]
 METRICS = ["mDice", "mIoU", "Sa", "Em", "wFb", "MAE"]
@@ -106,13 +107,19 @@ def main():
         base["mDice"] = pd.concat([f["mDice"] for f in frames], axis=1).mean(axis=1)
         return base
 
-    pairs = [("camo_csc448", "camo_base448"), ("camo_csc448", "camo_sa448"),
+    pairs = [("camo_base_aug", "camo_base"),            # cross-hospital augmentation
+             ("hybrid_struct", "hybrid"),               # loss, old architecture
+             ("camo_base_nods", "hybrid_struct"),       # architecture, same loss, no deep supervision
+             ("camo_base", "camo_base_nods"),           # deep supervision
+             ("camo_base", "camo_base_dicebce"),        # loss, new architecture
+             ("camo_csc448", "camo_base448"), ("camo_csc448", "camo_sa448"),
              ("camo_sa448", "camo_base448"), ("camo_base448", "camo_base"),
              ("camo_csc448", "hybrid"), ("camo_base", "hybrid"),
              ("camo_full", "hybrid"), ("camo_full", "camo_base"), ("camo_mcca", "camo_se"),
              ("camo_mcca", "camo_base"), ("camo_hgf", "camo_base")]
     for best in ("camo_csc448", "camo_base"):
         pairs += [(best, y) for y in models if y.startswith("yolo26")]
+    pairs += [("camo_base", y) for y in models if y.endswith("(published maps)")]
     sig = []
     for a, b in pairs:
         if a not in by_model or b not in by_model:

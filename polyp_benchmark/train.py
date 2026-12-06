@@ -28,7 +28,7 @@ from torch.utils.data import DataLoader
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from data import build_train_val, make_split          # noqa: E402
-from model_zoo import build_model, build_loss, MODEL_INPUT_SIZE  # noqa: E402
+from model_zoo import build_model, build_loss, augmentation, MODEL_INPUT_SIZE  # noqa: E402
 
 
 def seed_everything(seed):
@@ -68,6 +68,8 @@ def main():
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--no-pretrained", action="store_true", help="smoke tests only")
     ap.add_argument("--limit", type=int, default=0, help="use only N train/val images (smoke tests)")
+    ap.add_argument("--gpus", type=int, default=0,
+                    help="GPUs to use; 0 = automatic (both for 448 inputs, one for 224)")
     args = ap.parse_args()
 
     out = Path(args.out)
@@ -79,7 +81,9 @@ def main():
 
     split = make_split(Path(args.data_root) / "TrainDataset", args.val_fraction, args.seed,
                        out / "splits.json")
-    train_ds, val_ds = build_train_val(args.data_root, split, size)
+    aug = augmentation(args.model)
+    train_ds, val_ds = build_train_val(args.data_root, split, size, aug)
+    print(f"augmentation: {aug}")
     if args.limit:
         train_ds.pairs, val_ds.pairs = train_ds.pairs[:args.limit], val_ds.pairs[:args.limit]
     print(f"train={len(train_ds)}  val={len(val_ds)}  (test sets untouched)")
@@ -94,8 +98,10 @@ def main():
     net = build_model(args.model, pretrained=not args.no_pretrained).to(device)
     n_params = sum(p.numel() for p in net.parameters())
     # use both GPUs on Kaggle "T4 x2" (the batch is split between them)
-    model = torch.nn.DataParallel(net) if torch.cuda.device_count() > 1 else net
-    print(f"GPUs used: {max(1, torch.cuda.device_count())}")
+    n_gpu = args.gpus or (2 if size > 224 else 1)
+    n_gpu = min(n_gpu, torch.cuda.device_count())
+    model = torch.nn.DataParallel(net, device_ids=list(range(n_gpu))) if n_gpu > 1 else net
+    print(f"GPUs used: {max(1, n_gpu)}")
     print(f"parameters: {n_params / 1e6:.2f} M")
 
     criterion = build_loss(args.model)
@@ -104,7 +110,7 @@ def main():
     use_amp = device.type == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
-    cfg = vars(args) | {"input_size": size, "params": n_params,
+    cfg = vars(args) | {"input_size": size, "params": n_params, "augmentation": aug, "gpus_used": max(1, n_gpu),
                         "torch": torch.__version__, "device": str(device)}
     (out / "config.json").write_text(json.dumps(cfg, indent=1))
 

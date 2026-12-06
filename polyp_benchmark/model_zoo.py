@@ -24,10 +24,29 @@ for p in (str(REPO_ROOT), str(HERE)):
 
 from camo_model import VARIANTS, CamoPolypNet, deep_supervision_loss  # noqa: E402
 
-MODEL_INPUT_SIZE = {"hybrid": 224, **{k: v.get("img_size", 224) for k, v in VARIANTS.items()}}
+# Final-phase recipes: same architectures, different training choices.
+#   name                  architecture  loss                         augmentation
+RECIPES = {
+    "hybrid_struct":     ("hybrid",    "structure (final output)",   "default"),
+    "camo_base_nods":    ("camo_base", "structure (final output)",   "default"),
+    "camo_base_dicebce": ("camo_base", "Dice+BCE, deep supervision", "default"),
+    "camo_base_aug":     ("camo_base", "structure, deep supervision", "cross-hospital"),
+}
+
+MODEL_INPUT_SIZE = {"hybrid": 224, **{k: v.get("img_size", 224) for k, v in VARIANTS.items()},
+                    **{k: 224 for k in RECIPES}}
+
+
+def architecture(name):
+    return RECIPES[name][0] if name in RECIPES else name
+
+
+def augmentation(name):
+    return "strong" if name in RECIPES and RECIPES[name][2] == "cross-hospital" else "default"
 
 
 def build_model(name, pretrained=True):
+    name = architecture(name)
     if name == "hybrid":
         import models.hybrid_model as hm
         if pretrained:
@@ -46,8 +65,16 @@ def build_model(name, pretrained=True):
 
 
 def build_loss(name):
-    """hybrid keeps its original Dice + BCE loss; new models use deep-supervised structure loss."""
+    """hybrid keeps its original Dice + BCE loss; new models use deep-supervised structure loss.
+    Final-phase recipes swap one choice at a time (see RECIPES)."""
+    from camo_model import structure_loss
+    from losses.losses import DiceBCELoss
     if name == "hybrid":
-        from losses.losses import DiceBCELoss
         return DiceBCELoss()
+    if name in ("hybrid_struct", "camo_base_nods"):
+        # structure loss on the final (finest) output only
+        return lambda out, m: structure_loss(out[0] if isinstance(out, list) else out, m)
+    if name == "camo_base_dicebce":
+        dbce = DiceBCELoss()
+        return lambda out, m: sum(dbce(o, m) for o in (out if isinstance(out, list) else [out]))
     return deep_supervision_loss
