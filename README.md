@@ -63,6 +63,23 @@ failure-mode subsets and paired Wilcoxon tests are in [`results/phase1/paper_tab
   significant (exact McNemar test on misses, p = 1.4e-7), while the per-image Dice of images
   both models detect is essentially unchanged.
 
+## Phase 2 and published methods (3 seeds where shown)
+
+| Model | Unseen mDice | Small-polyp mDice | Missed (Dice < 0.1) | GMACs |
+|---|---|---|---|---|
+| Original hybrid (224) | 0.728 ± 0.011 | 0.579 | 7.1% | 12.3 |
+| **camo_base (224)** | **0.767 ± 0.005** | **0.641** | **4.4%** | **5.3** |
+| camo_base448 | 0.756 ± 0.011 | 0.613 | 6.8% | 21.1 |
+| camo_sa448 (control) | 0.748 ± 0.006 | 0.602 | 7.3% | 21.2 |
+| camo_csc448 (center-surround contrast) | 0.745 ± 0.009 | 0.613 | 7.5% | 21.2 |
+| PraNet (authors' released maps) | 0.706 | 0.504 | 12.9% | - |
+
+- Higher resolution (448) increases misses on unseen hospitals (McNemar p = 5.5e-4); the
+  center-surround contrast module does not beat its spatial-attention control.
+- Scored from its released maps, PraNet's per-dataset mDice is within 0.01 of the values in
+  its paper, which checks our evaluation; camo_base misses about a third as many polyps.
+- Results: [`results/phase2`](results/phase2) and [`results/published_methods`](results/published_methods).
+
 ## Repository layout
 
 ```
@@ -70,7 +87,7 @@ models/              original encoder, fusion and decoder modules
 losses/              original Dice + BCE loss
 polyp_benchmark/     data checks, models, training, evaluation, YOLO baseline, tables
 notebooks/           Kaggle notebook that runs every experiment end to end
-results/phase1/      per-run metrics, training histories, splits and paper tables
+results/             phase1, phase2 and published_methods: per-run metrics, histories, splits, tables
 ```
 
 ## Reproducing
