@@ -114,7 +114,7 @@ def main():
         if not rows:
             continue
         df, thr = assign_subsets(pd.DataFrame(rows))
-        tag = re.sub(r"[^A-Za-z0-9]+", "_", method).strip("_")
+        tag = re.sub(r"[^A-Za-z0-9]+", "_", method.replace("+", "plus")).strip("_")
         run = out / f"{tag}_published"
         run.mkdir(parents=True, exist_ok=True)
         df.to_csv(run / "per_image.csv", index=False)
